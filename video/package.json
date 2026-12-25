@@ -1,0 +1,30 @@
+{
+  "name": "lyra-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Modular Remotion video project for Lyra (Team TouchGrass - VNPT AI Hackathon 2026)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "render:stills": "node scripts/render-stills.mjs",
+    "render:scene": "node scripts/render-scene.mjs",
+    "render:full": "remotion render src/index.ts FullVideo out/lyra_final.mp4"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/google-fonts": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "@remotion/transitions": "4.0.551",
+    "lucide-react": "^0.511.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}
+
