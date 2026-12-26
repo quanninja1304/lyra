@@ -1,9 +1,24 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+  AbsoluteFill,
+  Audio,
+  interpolate,
+  Sequence,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 import { SCENE_LABELS } from "../../config/script";
 import { COLORS, fontFamily, LAYOUT } from "../../config/theme";
-import type { SceneId } from "../../config/timeline";
-import { EASE_IN_OUT } from "../utils/motion";
+import {
+  AUDIO_CONFIG,
+  SCENE_VO_DELAY_SEC,
+  SCENE_VO_FILES,
+  secToFrames,
+  TRANSITION_SEC,
+  type SceneId,
+} from "../../config/timeline";
+import { EASE_IN_OUT, EASE_OUT_QUINT, smoothStep } from "../utils/motion";
 import { SubtitleBar } from "./SubtitleBar";
 
 interface SceneShellProps {
@@ -51,8 +66,28 @@ export const SceneShell: React.FC<SceneShellProps> = ({
   children,
 }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const isDark = variant === "dark";
+
+  const transitionFrames = secToFrames(TRANSITION_SEC);
+  const outEndOffset = Math.floor(transitionFrames * 0.48);
+  const inStartFrame = Math.ceil(transitionFrames * 0.52);
+
+  const labelIn =
+    sceneId === "Scene01"
+      ? smoothStep(frame, 0, Math.round(fps * 0.35), EASE_OUT_QUINT)
+      : smoothStep(frame, inStartFrame, transitionFrames, EASE_OUT_QUINT);
+
+  const outStart = durationInFrames - transitionFrames;
+  const labelOut = smoothStep(
+    frame,
+    outStart,
+    outStart + outEndOffset,
+    EASE_IN_OUT
+  );
+
+  const labelOpacity = labelIn * (1 - labelOut);
+  const labelTranslateY = (1 - labelIn) * 105 - labelOut * 105;
 
   const driftX = interpolate(frame, [0, durationInFrames], [0, 14], {
     extrapolateLeft: "clamp",
@@ -85,6 +120,12 @@ export const SceneShell: React.FC<SceneShellProps> = ({
         color: isDark ? COLORS.white : COLORS.ink,
       }}
     >
+      {AUDIO_CONFIG.voiceoverEnabled && (
+        <Sequence from={secToFrames(SCENE_VO_DELAY_SEC[sceneId])}>
+          <Audio src={staticFile(SCENE_VO_FILES[sceneId])} />
+        </Sequence>
+      )}
+
       {/* Barely-drifting pinpoint stars for dark night-sky scenes */}
       {isDark && (
         <AbsoluteFill
@@ -128,8 +169,18 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               zIndex: 10,
             }}
           >
-            <span>{rawLabel}</span>
-            <span style={{ opacity: 0.72 }}>LYRA · ĐH KINH TẾ QUỐC DÂN</span>
+            <div style={{ overflow: "hidden", lineHeight: 1.35 }}>
+              <span
+                style={{
+                  display: "inline-block",
+                  opacity: labelOpacity,
+                  transform: `translate3d(0, ${labelTranslateY}%, 0)`,
+                }}
+              >
+                {rawLabel}
+              </span>
+            </div>
+            <span style={{ opacity: 0.72 }}>LYRA</span>
           </div>
           <div
             style={{

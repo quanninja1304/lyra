@@ -16,30 +16,56 @@ interface SceneProps {
   showSubtitles?: boolean;
 }
 
-const AUDIT_ROWS = [
-  { code: "01", item: "Tín chỉ tích lũy", note: "130 / 130 tín chỉ", status: "ĐẠT", miss: false },
-  { code: "02", item: "Giáo dục Quốc phòng", note: "Đã hoàn thành", status: "ĐẠT", miss: false },
-  { code: "03", item: "Giáo dục Thể chất", note: "Đã hoàn thành", status: "ĐẠT", miss: false },
+type AuditTone = "warn" | "ok" | "miss";
+
+const AUDIT_ROWS: ReadonlyArray<{
+  code: string;
+  item: string;
+  note: string;
+  status: string;
+  tone: AuditTone;
+}> = [
+  {
+    code: "01",
+    item: "Học liệu & slide ôn tập",
+    note: "Rải rác trên LMS, Teams, nhóm lớp",
+    status: "PHÂN TÁN",
+    tone: "warn",
+  },
+  {
+    code: "02",
+    item: "Lịch thi & giới hạn ôn",
+    note: "Tự ghi rời rạc, mất giờ tìm kiếm",
+    status: "RỜI RẠC",
+    tone: "warn",
+  },
+  {
+    code: "03",
+    item: "Tín chỉ & GDQP, Thể chất",
+    note: "Đang tích lũy theo chương trình",
+    status: "ĐẠT",
+    tone: "ok",
+  },
   {
     code: "04",
     item: "Chuẩn đầu ra Ngoại ngữ",
     note: "Quên hạn nộp chứng chỉ IELTS",
     status: "QUÁ HẠN",
-    miss: true,
+    tone: "miss",
   },
   {
     code: "05",
-    item: "Hồ sơ xét tốt nghiệp",
-    note: "Thiếu giấy tờ đợt xét chính",
+    item: "SHCD & Hồ sơ tốt nghiệp",
+    note: "Bỏ sót lịch bổ sung cuối khoá",
     status: "TRỄ ĐỢT",
-    miss: true,
+    tone: "miss",
   },
-] as const;
+];
 
 export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = true }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const splitStart = Math.round(durationInFrames * 0.44);
+  const splitStart = Math.round(durationInFrames * 0.61);
   const exit = sceneExitStyle(frame, durationInFrames, fps);
 
   const tableEnter = spring({
@@ -104,7 +130,7 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
           transform: `translate3d(0, ${exit.translateY}px, 0)`,
         }}
       >
-        {/* Fixed-width Academic Audit Sheet scaled & moved purely on GPU */}
+        {/* Fixed-width Dual Study & Graduation Sheet scaled & moved purely on GPU */}
         <div
           style={{
             position: "absolute",
@@ -126,19 +152,19 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
               marginBottom: 14,
             }}
           >
-            HỆ QUẢ KHI KHÓ THEO SÁT TỪNG SINH VIÊN
+            HỆ QUẢ KÉP KHI THIẾU SỰ ĐỒNG HÀNH CÁ NHÂN
           </div>
           <h1
             style={{
               margin: "0 0 28px 0",
-              fontSize: 40,
+              fontSize: 38,
               fontWeight: 800,
               color: COLORS.ink,
               letterSpacing: "-0.025em",
               lineHeight: 1.2,
             }}
           >
-            Tốt nghiệp trễ chỉ vì bỏ sót một điều kiện nhỏ
+            Vừa phân tán việc học, vừa dễ trễ hạn tốt nghiệp
           </h1>
 
           {/* Authentic flat registrar audit table */}
@@ -172,7 +198,7 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
                   textTransform: "uppercase",
                 }}
               >
-                PHIẾU RÀ SOÁT ĐIỀU KIỆN XÉT TỐT NGHIỆP
+                BẢNG GHI NHẬN TÌNH TRẠNG HỌC TẬP & HỌC VỤ
               </span>
               <span
                 style={{
@@ -189,7 +215,7 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "56px 1.25fr 1.15fr 118px",
+                gridTemplateColumns: "56px 1.2fr 1.25fr 126px",
                 gap: 12,
                 padding: "12px 24px",
                 borderBottom: `1px solid ${COLORS.rule}`,
@@ -201,7 +227,7 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
               }}
             >
               <span>MÃ</span>
-              <span>ĐIỀU KIỆN XÉT DUYỆT</span>
+              <span>HẠNG MỤC THEO DÕI</span>
               <span>GHI CHÚ</span>
               <span style={{ textAlign: "right" }}>TRẠNG THÁI</span>
             </div>
@@ -215,17 +241,18 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
                 EASE_OUT_QUINT
               );
 
-              const stampSpring = row.miss
+              const hasStampPop = row.tone === "miss" || row.tone === "warn";
+              const stampSpring = hasStampPop
                 ? spring({
                     frame: frame - (rowStart + Math.round(fps * 0.18)),
                     fps,
                     config: SPRING.uiPop,
                   })
                 : 1;
-              const stampScale = row.miss
-                ? interpolate(stampSpring, [0, 1], [1.22, 1.0])
+              const stampScale = hasStampPop
+                ? interpolate(stampSpring, [0, 1], [1.2, 1.0])
                 : 1;
-              const stampOpacity = row.miss
+              const stampOpacity = hasStampPop
                 ? smoothStep(
                     frame,
                     rowStart + Math.round(fps * 0.16),
@@ -234,21 +261,58 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
                   )
                 : 1;
 
+              const rowBg =
+                row.tone === "miss"
+                  ? COLORS.crimsonSoft
+                  : row.tone === "warn"
+                  ? COLORS.terracottaSoft
+                  : "transparent";
+              const leftBorder =
+                row.tone === "miss"
+                  ? COLORS.crimson
+                  : row.tone === "warn"
+                  ? COLORS.terracotta
+                  : "transparent";
+              const itemColor =
+                row.tone === "miss"
+                  ? "#7F1D1D"
+                  : row.tone === "warn"
+                  ? "#9A3412"
+                  : COLORS.ink;
+              const noteColor =
+                row.tone === "miss"
+                  ? COLORS.crimson
+                  : row.tone === "warn"
+                  ? COLORS.terracotta
+                  : COLORS.inkMuted;
+              const badgeColor =
+                row.tone === "miss"
+                  ? COLORS.crimson
+                  : row.tone === "warn"
+                  ? COLORS.terracotta
+                  : COLORS.forest;
+              const badgeBorder =
+                row.tone === "miss"
+                  ? COLORS.crimson
+                  : row.tone === "warn"
+                  ? COLORS.terracotta
+                  : "#A7F3D0";
+              const badgeBg =
+                row.tone === "ok" ? COLORS.forestSoft : "#FFFFFF";
+
               return (
                 <div
                   key={row.code}
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "56px 1.25fr 1.15fr 118px",
+                    gridTemplateColumns: "56px 1.2fr 1.25fr 126px",
                     gap: 12,
                     alignItems: "center",
                     padding: "20px 24px",
                     borderBottom:
                       idx < AUDIT_ROWS.length - 1 ? `1px solid ${COLORS.rule}` : "none",
-                    backgroundColor: row.miss ? COLORS.crimsonSoft : "transparent",
-                    borderLeft: row.miss
-                      ? `3.5px solid ${COLORS.crimson}`
-                      : "3.5px solid transparent",
+                    backgroundColor: rowBg,
+                    borderLeft: `3.5px solid ${leftBorder}`,
                     marginLeft: -1,
                     opacity: rowP,
                     transform: `translate3d(0, ${(1 - rowP) * 14}px, 0)`,
@@ -258,7 +322,7 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
                     style={{
                       fontSize: 15,
                       fontWeight: 700,
-                      color: row.miss ? COLORS.crimson : COLORS.inkFaint,
+                      color: row.tone === "ok" ? COLORS.inkFaint : badgeColor,
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
@@ -268,7 +332,7 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
                     style={{
                       fontSize: 19,
                       fontWeight: 700,
-                      color: row.miss ? "#7F1D1D" : COLORS.ink,
+                      color: itemColor,
                     }}
                   >
                     {row.item}
@@ -276,8 +340,8 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
                   <span
                     style={{
                       fontSize: 16.5,
-                      fontWeight: row.miss ? 600 : 500,
-                      color: row.miss ? COLORS.crimson : COLORS.inkMuted,
+                      fontWeight: row.tone === "ok" ? 500 : 600,
+                      color: noteColor,
                     }}
                   >
                     {row.note}
@@ -288,17 +352,16 @@ export const Scene02_GradPressure: React.FC<SceneProps> = ({ showSubtitles = tru
                         display: "inline-block",
                         padding: "4px 10px",
                         borderRadius: 2,
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: 800,
                         letterSpacing: "0.06em",
-                        color: row.miss ? COLORS.crimson : COLORS.forest,
-                        border: `1.5px solid ${
-                          row.miss ? COLORS.crimson : "#A7F3D0"
-                        }`,
-                        backgroundColor: row.miss ? "#FFFFFF" : COLORS.forestSoft,
+                        color: badgeColor,
+                        border: `1.5px solid ${badgeBorder}`,
+                        backgroundColor: badgeBg,
                         opacity: stampOpacity,
                         transform: `scale(${stampScale})`,
                         transformOrigin: "center right",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       {row.status}

@@ -14,18 +14,39 @@ for (const entry of fs.readdirSync(outDir)) {
 }
 
 const STILLS = [
+  // Act 1 — Opening motion graphics
+  { compositionId: "Act1-01-NotiStorm", ratio: 0.14, file: "act1_01a_single_noti.png" },
+  { compositionId: "Act1-01-NotiStorm", ratio: 0.90, file: "act1_01b_storm_full.png" },
+  {
+    compositionId: "Act1-02-LaptopOverlay-Preview",
+    ratio: 0.72,
+    file: "act1_02_laptop_overlay.png",
+  },
+  {
+    compositionId: "Act1-03-RedLinesToRec-Preview",
+    ratio: 0.42,
+    file: "act1_03a_red_lines.png",
+  },
+  {
+    compositionId: "Act1-03-RedLinesToRec-Preview",
+    ratio: 0.90,
+    file: "act1_03b_rec_viewfinder.png",
+  },
+
+  // Act 3 — Explainer & Solution
   { compositionId: "Scene01", ratio: 0.24, file: "01a_macro_early.png" },
   { compositionId: "Scene01", ratio: 0.82, file: "01b_macro_full.png" },
-  { compositionId: "Scene02", ratio: 0.25, file: "02a_audit_early.png" },
-  { compositionId: "Scene02", ratio: 0.84, file: "02b_grad_full.png" },
+  { compositionId: "Scene02", ratio: 0.28, file: "02a_audit_early.png" },
+  { compositionId: "Scene02", ratio: 0.86, file: "02b_grad_full.png" },
   { compositionId: "Scene03", ratio: 0.85, file: "03_fragmented_apps.png" },
   { compositionId: "Scene04", ratio: 0.34, file: "04a_split_42.png" },
   { compositionId: "Scene04", ratio: 0.84, file: "04b_chatbot_gap.png" },
   { compositionId: "Scene05", ratio: 0.82, file: "05_lyra_reveal.png" },
-  { compositionId: "Scene06", ratio: 0.19, file: "06a_capability_qa.png" },
-  { compositionId: "Scene06", ratio: 0.40, file: "06b_capability_gpa.png" },
-  { compositionId: "Scene06", ratio: 0.64, file: "06c_capability_notify.png" },
-  { compositionId: "Scene06", ratio: 0.92, file: "06d_capability_consent.png" },
+  { compositionId: "Scene06", ratio: 0.14, file: "06a_schedule_materials.png" },
+  { compositionId: "Scene06", ratio: 0.34, file: "06b_capability_qa.png" },
+  { compositionId: "Scene06", ratio: 0.55, file: "06c_unified_gpa_doan.png" },
+  { compositionId: "Scene06", ratio: 0.75, file: "06d_capability_notify.png" },
+  { compositionId: "Scene06", ratio: 0.97, file: "06e_capability_consent.png" },
   { compositionId: "Scene07", ratio: 0.92, file: "07_three_beneficiaries.png" },
   { compositionId: "Scene08", ratio: 0.84, file: "08_outro_touchgrass.png" },
 ];
@@ -55,7 +76,9 @@ for (const item of STILLS) {
   );
   const output = path.join(outDir, item.file);
 
-  console.log(`Rendering ${item.file} (${item.compositionId} @ frame ${frame}/${composition.durationInFrames})`);
+  console.log(
+    `Rendering ${item.file} (${item.compositionId} @ frame ${frame}/${composition.durationInFrames})`
+  );
   await renderStill({
     composition,
     serveUrl,

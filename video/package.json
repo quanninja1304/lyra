@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "render:stills": "node scripts/render-stills.mjs",
     "render:scene": "node scripts/render-scene.mjs",
+    "render:act1": "node scripts/render-act1.mjs",
     "render:full": "remotion render src/index.ts FullVideo out/lyra_final.mp4"
   },
   "dependencies": {

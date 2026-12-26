@@ -14,7 +14,7 @@ export const Scene08_Outro: React.FC<SceneProps> = () => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  const phase2Start = Math.round(durationInFrames * 0.38);
+  const phase2Start = Math.round(durationInFrames * 0.46);
 
   const quoteSpring = spring({
     frame: frame - Math.round(fps * 0.2),
@@ -148,6 +148,9 @@ export const Scene08_Outro: React.FC<SceneProps> = () => {
           />
           <div
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
               fontSize: 15,
               fontWeight: 600,
               letterSpacing: "0.16em",
@@ -158,12 +161,10 @@ export const Scene08_Outro: React.FC<SceneProps> = () => {
             }}
           >
             <span style={{ color: COLORS.vegaGold, fontWeight: 800 }}>
-              ĐỘI {PROJECT_META.teamName.toUpperCase()}
+              {PROJECT_META.teamName.toUpperCase()}
             </span>
             <span style={{ margin: "0 18px", opacity: 0.45 }}>·</span>
             <span>{PROJECT_META.competition.toUpperCase()}</span>
-            <span style={{ margin: "0 18px", opacity: 0.45 }}>·</span>
-            <span>TRACK THE DREAMER</span>
           </div>
         </div>
       </div>

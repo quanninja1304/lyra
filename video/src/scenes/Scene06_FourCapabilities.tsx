@@ -30,37 +30,44 @@ interface SceneProps {
 const CAPABILITIES = [
   {
     num: "01",
-    title: "Thủ tục đúng khoá, rõ nguồn",
-    desc: "Chỉ đúng quyết định, phòng ban và giấy tờ cần mang theo từng khoá học.",
+    title: "Lịch chung & học liệu theo môn",
+    desc: "Gom lịch học, lịch thi và giới hạn ôn; lưu học liệu theo từng môn để tìm thấy ngay.",
     start: 0.0,
-    end: 0.24,
+    end: 0.235,
   },
   {
     num: "02",
-    title: "Tính điểm mục tiêu GPA",
-    desc: "Quy đổi từ mục tiêu toàn khoá ra điểm thi cuối kỳ tối thiểu của từng môn.",
-    start: 0.24,
-    end: 0.46,
+    title: "Thủ tục rõ nơi làm, rõ đầu mối",
+    desc: "Chỉ rõ nơi làm, người phụ trách và thời hạn theo đúng khoá, kèm nguồn rõ ràng.",
+    start: 0.235,
+    end: 0.394,
   },
   {
     num: "03",
-    title: "Nhắc sớm & lọc thông báo nhiễu",
-    desc: "Đọc hộ hàng chục thông báo, chỉ nổi bật việc liên quan tới hạn của bạn.",
-    start: 0.46,
-    end: 0.74,
+    title: "Một màn hình GPA, Đoàn & chuẩn đầu ra",
+    desc: "Theo dõi tập trung tiến độ học vụ và tính sẵn điểm cần đạt ở từng môn.",
+    start: 0.394,
+    end: 0.652,
   },
   {
     num: "04",
+    title: "Nhắc sớm thiếu sót & lọc nhiễu",
+    desc: "Cảnh báo sớm tín chỉ, chuẩn đầu ra, SHCD sắp tới hạn và lọc bớt thông báo thừa.",
+    start: 0.652,
+    end: 0.851,
+  },
+  {
+    num: "05",
     title: "Kiểm soát dữ liệu & bấm đồng ý",
-    desc: "Mỗi nguồn bật riêng, mặc định tắt. Lịch chỉ thay đổi khi bạn xác nhận.",
-    start: 0.74,
+    desc: "Mỗi nguồn bật riêng, mặc định tắt. Lịch chỉ thay đổi khi bạn bấm đồng ý.",
+    start: 0.851,
     end: 1.0,
   },
 ] as const;
 
 const PRIVACY_SOURCES = [
   { name: "Google Calendar", shouldEnable: true },
-  { name: "Notion ghi chú", shouldEnable: true },
+  { name: "Notion & Học liệu", shouldEnable: true },
   { name: "Ảnh bảng điểm", shouldEnable: true },
   { name: "Toàn bộ hộp thư", shouldEnable: false },
 ] as const;
@@ -101,108 +108,285 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
     config: SPRING.heavy,
   });
 
-  // Smooth continuous presence curves across all 4 capability sub-scenes
+  // Smooth continuous presence curves across all 5 capability screens
   const accW = CAPABILITIES.map((cap) =>
-    bandPresence(p, cap.start, cap.end, 0.032)
+    bandPresence(p, cap.start, cap.end, 0.026)
   );
   const screenW = CAPABILITIES.map((cap) =>
-    bandPresence(p, cap.start, cap.end, 0.03)
+    bandPresence(p, cap.start, cap.end, 0.024)
   );
 
-  // Per-phase local normalized progress [0..1]
   const l0 = getLocal(p, 0);
   const l1 = getLocal(p, 1);
   const l2 = getLocal(p, 2);
   const l3 = getLocal(p, 3);
+  const l4 = getLocal(p, 4);
 
   const s0Start = Math.round(CAPABILITIES[0].start * durationInFrames);
   const s1Start = Math.round(CAPABILITIES[1].start * durationInFrames);
   const s2Start = Math.round(CAPABILITIES[2].start * durationInFrames);
   const s3Start = Math.round(CAPABILITIES[3].start * durationInFrames);
+  const s4Start = Math.round(CAPABILITIES[4].start * durationInFrames);
 
-  // Screen 1 micro-physics
-  const s0Q1 = spring({ frame: frame - (s0Start + Math.round(fps * 0.16)), fps, config: SPRING.uiPop });
-  const s0A1 = smoothStep(l0, 0.12, 0.28, EASE_OUT_QUINT);
-  const s0Q2 = spring({ frame: frame - (s0Start + Math.round(fps * 1.95)), fps, config: SPRING.uiPop });
-  const s0Pop = spring({ frame: frame - (s0Start + Math.round(fps * 2.55)), fps, config: SPRING.uiPop });
-  const s0PopOpacity = smoothStep(l0, 0.42, 0.56, EASE_OUT_QUINT);
-  const s0BgDim = interpolate(s0PopOpacity, [0, 1], [1, 0.72]);
+  // Screen 01 micro-physics: Unified schedule + course materials pop-out
+  const s0CalP = smoothStep(l0, 0.04, 0.24, EASE_OUT_QUINT);
+  const s0Pop = spring({
+    frame: frame - (s0Start + Math.round(fps * 1.65)),
+    fps,
+    config: SPRING.uiPop,
+  });
+  const s0PopOpacity = smoothStep(l0, 0.2, 0.36, EASE_OUT_QUINT);
+  const s0BgDim = interpolate(s0PopOpacity, [0, 1], [1, 0.78]);
 
-  // Screen 2 micro-physics (GPA pop-out card with striped bar + AnimatedNumber/OdometerNumber)
-  const s1Q1 = spring({ frame: frame - (s1Start + Math.round(fps * 0.12)), fps, config: SPRING.uiPop });
-  const s1Pop = spring({ frame: frame - (s1Start + Math.round(fps * 0.34)), fps, config: SPRING.uiPop });
-  const s1GpaFill = smoothStep(l1, 0.14, 0.72, EASE_OUT_EXPO);
-  const s1SubjectP = smoothStep(l1, 0.34, 0.54, EASE_OUT_QUINT);
+  // Screen 02 micro-physics: Procedure Q&A + structured detail pop-out
+  const s1Q1 = spring({
+    frame: frame - (s1Start + Math.round(fps * 0.14)),
+    fps,
+    config: SPRING.uiPop,
+  });
+  const s1A1 = smoothStep(l1, 0.1, 0.24, EASE_OUT_QUINT);
+  const s1Q2 = spring({
+    frame: frame - (s1Start + Math.round(fps * 1.5)),
+    fps,
+    config: SPRING.uiPop,
+  });
+  const s1Pop = spring({
+    frame: frame - (s1Start + Math.round(fps * 2.1)),
+    fps,
+    config: SPRING.uiPop,
+  });
+  const s1PopOpacity = smoothStep(l1, 0.28, 0.44, EASE_OUT_QUINT);
+  const s1BgDim = interpolate(s1PopOpacity, [0, 1], [1, 0.68]);
 
-  // Screen 3 micro-physics (IELTS hero notification pop-out + background depth scale)
-  const s2Pop = spring({ frame: frame - (s2Start + Math.round(fps * 0.35)), fps, config: SPRING.uiPop });
-  const s2PopOpacity = smoothStep(l2, 0.05, 0.18, EASE_OUT_QUINT);
-  const s2ClockScale = interpolate(s2PopOpacity, [0, 1], [1.0, 0.95]);
-  const s2Secondary = smoothStep(l2, 0.28, 0.46, EASE_OUT_QUINT);
-  const s2Summary = smoothStep(l2, 0.42, 0.6, EASE_OUT_QUINT);
+  // Screen 03 micro-physics: Unified dashboard (GPA, Điểm Đoàn, Chuẩn đầu ra) + GPA target pop-out
+  const s2DashP = smoothStep(l2, 0.04, 0.22, EASE_OUT_QUINT);
+  const s2Pop = spring({
+    frame: frame - (s2Start + Math.round(fps * 1.05)),
+    fps,
+    config: SPRING.uiPop,
+  });
+  const s2GpaFill = smoothStep(l2, 0.2, 0.72, EASE_OUT_EXPO);
+  const s2SubjectP = smoothStep(l2, 0.38, 0.56, EASE_OUT_QUINT);
 
-  // Screen 4 micro-physics (opt-in toggles sliding ON + smooth consent morph)
+  // Screen 04 micro-physics: Lock-screen early warnings (IELTS, SHCD, tín chỉ) + noise filter
+  const s3Pop = spring({
+    frame: frame - (s3Start + Math.round(fps * 0.35)),
+    fps,
+    config: SPRING.uiPop,
+  });
+  const s3PopOpacity = smoothStep(l3, 0.06, 0.2, EASE_OUT_QUINT);
+  const s3ClockScale = interpolate(s3PopOpacity, [0, 1], [1.0, 0.95]);
+  const s3Secondary = smoothStep(l3, 0.28, 0.46, EASE_OUT_QUINT);
+  const s3Summary = smoothStep(l3, 0.42, 0.6, EASE_OUT_QUINT);
+
+  // Screen 05 micro-physics: Opt-in toggles + explicit calendar consent morph
   const btnPress =
-    l3 >= 0.49 && l3 <= 0.61
-      ? interpolate(l3, [0.49, 0.54, 0.61], [1, 0.93, 1], {
+    l4 >= 0.49 && l4 <= 0.61
+      ? interpolate(l4, [0.49, 0.54, 0.61], [1, 0.93, 1], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
           easing: EASE_IN_OUT,
         })
       : 1;
-  const confirmMorph = smoothStep(l3, 0.56, 0.69, EASE_IN_OUT);
-  const cardBg = interpolateColors(confirmMorph, [0, 1], [COLORS.white, COLORS.forestSoft]);
+  const confirmMorph = smoothStep(l4, 0.56, 0.69, EASE_IN_OUT);
+  const cardBg = interpolateColors(
+    confirmMorph,
+    [0, 1],
+    [COLORS.white, COLORS.forestSoft]
+  );
   const cardBorder = interpolateColors(
     confirmMorph,
     [0, 1],
     [COLORS.lyraBlue, COLORS.forest]
   );
 
-  // Lock screen background cross-dissolve weight (Screen 3 = index 2)
-  const lockBgAlpha = screenW[2];
+  // Dark lock-screen backdrop now activates cleanly on Screen 4 (index 3)
+  const lockBgAlpha = screenW[3];
 
-  // Unclipped pop-out overlay layer (smoothly cross-faded alongside phone screens)
   const phoneOverlay = (
     <>
-      {/* Pop-out 1: onegate.neu.edu.vn */}
+      {/* Pop-out 01: Course Materials (Học liệu theo môn) */}
       {screenW[0] > 0.005 && (
         <div
           style={{
             position: "absolute",
-            left: -34,
-            right: -34,
-            bottom: 84,
+            left: -38,
+            right: -38,
+            bottom: 68,
             backgroundColor: COLORS.white,
             borderRadius: 22,
             border: `1px solid ${COLORS.rule}`,
             padding: "20px 22px",
             boxShadow: SHADOWS.popout,
             opacity: screenW[0] * s0PopOpacity,
-            transform: `translate3d(0, ${(1 - s0Pop) * 26 - (p > 0.12 ? (1 - screenW[0]) * 18 : 0)}px, 0) scale(${interpolate(
-              s0Pop,
-              [0, 1],
-              [0.9, 1.0]
-            ) * (0.96 + 0.04 * screenW[0])})`,
+            transform: `translate3d(0, ${(1 - s0Pop) * 24 - (p > 0.11 ? (1 - screenW[0]) * 18 : 0)}px, 0) scale(${
+              interpolate(s0Pop, [0, 1], [0.91, 1.0]) * (0.96 + 0.04 * screenW[0])
+            })`,
             willChange: "transform, opacity",
           }}
         >
-          <div style={{ fontSize: 18, fontWeight: 800, color: COLORS.ink }}>
-            onegate.neu.edu.vn
-          </div>
-          <div style={{ fontSize: 15.5, color: COLORS.inkSecondary, marginTop: 4 }}>
-            Một cửa, tầng G nhà A1 · Máy lẻ 5000
-          </div>
-          <div style={{ fontSize: 13, color: COLORS.inkMuted, marginTop: 4 }}>
-            Nguồn cập nhật tháng 10/2026
-          </div>
           <div
             style={{
-              marginTop: 14,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "baseline",
+              marginBottom: 12,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: COLORS.ink }}>
+                Học liệu · Kinh tế vi mô
+              </div>
+              <div style={{ fontSize: 13.5, color: COLORS.inkMuted, marginTop: 2 }}>
+                Lưu sẵn theo môn & bám đúng giới hạn ôn
+              </div>
+            </div>
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 800,
+                letterSpacing: "0.06em",
+                color: COLORS.lyraBlue,
+              }}
+            >
+              3 TỆP ĐÃ LỌC
+            </span>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {[
+              { name: "Chương 2–3 · Cung cầu & Độ co giãn", meta: "Slide 01–42" },
+              { name: "Chương 4 · Hành vi người tiêu dùng", meta: "Đã bỏ mục 4.3" },
+              { name: "Chương 5 · Sản xuất & Chi phí", meta: "Slide 68–94 · BT" },
+            ].map((row, rIdx) => (
+              <div
+                key={row.name}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  padding: "9px 0",
+                  borderTop: `1px solid ${COLORS.surfaceSubtle}`,
+                  gap: 10,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 14.5,
+                    fontWeight: 600,
+                    color: COLORS.ink,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {row.name}
+                </span>
+                <span
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    color: rIdx === 1 ? COLORS.terracotta : COLORS.inkMuted,
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                  }}
+                >
+                  {row.meta}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div
+            style={{
+              marginTop: 12,
               backgroundColor: COLORS.lyraBlue,
               color: COLORS.white,
               borderRadius: 12,
-              padding: "11px 14px",
-              fontSize: 15.5,
+              padding: "10px 14px",
+              fontSize: 14.5,
+              fontWeight: 700,
+              textAlign: "center",
+            }}
+          >
+            Mở đúng phần cần ôn
+          </div>
+        </div>
+      )}
+
+      {/* Pop-out 02: Structured procedure detail (nơi làm, phụ trách, thời hạn, nguồn) */}
+      {screenW[1] > 0.005 && (
+        <div
+          style={{
+            position: "absolute",
+            left: -40,
+            right: -40,
+            bottom: 62,
+            backgroundColor: COLORS.white,
+            borderRadius: 22,
+            border: `1px solid ${COLORS.rule}`,
+            padding: "20px 22px",
+            boxShadow: SHADOWS.popout,
+            opacity: screenW[1] * s1PopOpacity,
+            transform: `translate3d(0, ${(1 - s1Pop) * 24 - (p > 0.32 ? (1 - screenW[1]) * 18 : 0)}px, 0) scale(${
+              interpolate(s1Pop, [0, 1], [0.91, 1.0]) * (0.96 + 0.04 * screenW[1])
+            })`,
+            willChange: "transform, opacity",
+          }}
+        >
+          <div
+            style={{
+              fontSize: 17.5,
+              fontWeight: 800,
+              color: COLORS.ink,
+              marginBottom: 12,
+            }}
+          >
+            Xác nhận vay vốn sinh viên (Khoá 66)
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+            {[
+              { k: "Nơi làm", v: "onegate.neu.edu.vn · Tầng G nhà A1" },
+              { k: "Phụ trách", v: "Phòng CTCT & QLSV · Máy lẻ 5000" },
+              { k: "Thời hạn", v: "Trả sau 02 ngày · Đợt HK2 hạn 20/01" },
+              { k: "Nguồn", v: "Hướng dẫn vay vốn · Cập nhật 10/2026" },
+            ].map((row) => (
+              <div
+                key={row.k}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  padding: "8px 0",
+                  borderTop: `1px solid ${COLORS.surfaceSubtle}`,
+                  fontSize: 14.5,
+                  gap: 12,
+                }}
+              >
+                <span style={{ color: COLORS.inkMuted, fontWeight: 600, flexShrink: 0 }}>
+                  {row.k}
+                </span>
+                <span
+                  style={{
+                    color: row.k === "Thời hạn" ? COLORS.terracotta : COLORS.ink,
+                    fontWeight: 700,
+                    textAlign: "right",
+                  }}
+                >
+                  {row.v}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div
+            style={{
+              marginTop: 12,
+              backgroundColor: COLORS.lyraBlue,
+              color: COLORS.white,
+              borderRadius: 12,
+              padding: "10px 14px",
+              fontSize: 14.5,
               fontWeight: 700,
               textAlign: "center",
             }}
@@ -212,39 +396,35 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
         </div>
       )}
 
-      {/* Pop-out 2: GPA diagonal-striped progress bar card */}
-      {screenW[1] > 0.005 && (
+      {/* Pop-out 03: GPA target striped bar card */}
+      {screenW[2] > 0.005 && (
         <div
           style={{
             position: "absolute",
             left: -36,
             right: -36,
-            top: 230,
+            top: 264,
             backgroundColor: COLORS.white,
             borderRadius: 24,
             border: `1px solid ${COLORS.rule}`,
-            padding: "24px 26px",
+            padding: "22px 24px",
             boxShadow: SHADOWS.popout,
-            opacity: screenW[1] * Math.min(1, s1Pop * 1.15),
-            transform: `translate3d(0, ${(1 - s1Pop) * 24 - (p > 0.35 ? (1 - screenW[1]) * 18 : 0)}px, 0) scale(${interpolate(
-              s1Pop,
-              [0, 1],
-              [0.92, 1.0]
-            ) * (0.96 + 0.04 * screenW[1])})`,
+            opacity: screenW[2] * Math.min(1, s2Pop * 1.15),
+            transform: `translate3d(0, ${(1 - s2Pop) * 24 - (p > 0.53 ? (1 - screenW[2]) * 18 : 0)}px, 0) scale(${
+              interpolate(s2Pop, [0, 1], [0.92, 1.0]) * (0.96 + 0.04 * screenW[2])
+            })`,
             willChange: "transform, opacity",
           }}
         >
-          <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.ink }}>
-            Kịp.{" "}
-            <span style={{ fontSize: 18, fontWeight: 500, color: COLORS.inkSecondary }}>
-              Bằng Giỏi cần từ 3,20.
-            </span>
+          <div style={{ fontSize: 21, fontWeight: 800, color: COLORS.ink }}>
+            Bằng Giỏi (3,20) →{" "}
+            <span style={{ color: COLORS.forest }}>Kịp.</span>
           </div>
 
           <div
             style={{
-              marginTop: 22,
-              height: 24,
+              marginTop: 18,
+              height: 22,
               borderRadius: 6,
               backgroundColor: "#E2E8F0",
               overflow: "hidden",
@@ -255,7 +435,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
               style={{
                 width: "46%",
                 backgroundColor: COLORS.ink,
-                transform: `scaleX(${s1GpaFill})`,
+                transform: `scaleX(${s2GpaFill})`,
                 transformOrigin: "left center",
               }}
             />
@@ -263,7 +443,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
               style={{
                 width: "54%",
                 backgroundImage: `repeating-linear-gradient(-45deg, ${COLORS.lyraBlue}, ${COLORS.lyraBlue} 7px, #4F67FF 7px, #4F67FF 14px)`,
-                transform: `scaleX(${Math.max(0, Math.min(1, (s1GpaFill - 0.12) / 0.88))})`,
+                transform: `scaleX(${Math.max(0, Math.min(1, (s2GpaFill - 0.12) / 0.88))})`,
                 transformOrigin: "left center",
               }}
             />
@@ -273,7 +453,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
             style={{
               display: "flex",
               justifyContent: "space-between",
-              marginTop: 18,
+              marginTop: 16,
               fontVariantNumeric: "tabular-nums",
             }}
           >
@@ -282,11 +462,11 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                 from={0}
                 to={3.05}
                 decimals={2}
-                startFrame={s1Start + Math.round(fps * 0.45)}
+                startFrame={s2Start + Math.round(fps * 0.9)}
                 durationSec={1.2}
-                style={{ fontSize: 30, fontWeight: 800, color: COLORS.ink }}
+                style={{ fontSize: 28, fontWeight: 800, color: COLORS.ink }}
               />
-              <div style={{ fontSize: 14, color: COLORS.inkMuted, fontWeight: 500 }}>
+              <div style={{ fontSize: 13.5, color: COLORS.inkMuted, fontWeight: 500 }}>
                 60 tín đã học
               </div>
             </div>
@@ -295,11 +475,11 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                 from={0}
                 to={3.33}
                 decimals={2}
-                startFrame={s1Start + Math.round(fps * 0.65)}
+                startFrame={s2Start + Math.round(fps * 1.1)}
                 durationSec={1.2}
-                style={{ fontSize: 30, fontWeight: 800, color: COLORS.lyraBlue }}
+                style={{ fontSize: 28, fontWeight: 800, color: COLORS.lyraBlue }}
               />
-              <div style={{ fontSize: 14, color: COLORS.inkMuted, fontWeight: 500 }}>
+              <div style={{ fontSize: 13.5, color: COLORS.inkMuted, fontWeight: 500 }}>
                 70 tín còn lại
               </div>
             </div>
@@ -307,24 +487,22 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
         </div>
       )}
 
-      {/* Pop-out 3: IELTS lock-screen hero notification */}
-      {screenW[2] > 0.005 && (
+      {/* Pop-out 04: IELTS lock-screen hero notification */}
+      {screenW[3] > 0.005 && (
         <div
           style={{
             position: "absolute",
             left: -48,
             right: -48,
-            top: 238,
+            top: 222,
             backgroundColor: COLORS.white,
             borderRadius: 26,
-            padding: "24px 26px",
+            padding: "22px 24px",
             boxShadow: SHADOWS.popoutDark,
-            opacity: screenW[2] * s2PopOpacity,
-            transform: `translate3d(0, ${(1 - s2Pop) * 28 - (p > 0.6 ? (1 - screenW[2]) * 18 : 0)}px, 0) scale(${interpolate(
-              s2Pop,
-              [0, 1],
-              [0.88, 1.0]
-            ) * (0.96 + 0.04 * screenW[2])})`,
+            opacity: screenW[3] * s3PopOpacity,
+            transform: `translate3d(0, ${(1 - s3Pop) * 28 - (p > 0.74 ? (1 - screenW[3]) * 18 : 0)}px, 0) scale(${
+              interpolate(s3Pop, [0, 1], [0.88, 1.0]) * (0.96 + 0.04 * screenW[3])
+            })`,
             willChange: "transform, opacity",
           }}
         >
@@ -333,7 +511,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              marginBottom: 14,
+              marginBottom: 12,
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -364,7 +542,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
 
           <div
             style={{
-              fontSize: 27,
+              fontSize: 26,
               fontWeight: 800,
               color: COLORS.ink,
               letterSpacing: "-0.02em",
@@ -373,20 +551,20 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
           >
             Còn 5 ngày để nộp IELTS
           </div>
-          <div style={{ fontSize: 17, color: COLORS.inkSecondary, marginTop: 6 }}>
-            Bạn đủ chuẩn, chỉ chưa nộp.
+          <div style={{ fontSize: 16.5, color: COLORS.inkSecondary, marginTop: 6 }}>
+            Chuẩn đầu ra: bạn đủ 6.0, chỉ chưa nộp hồ sơ.
           </div>
 
-          <div style={{ display: "flex", gap: 12, marginTop: 18 }}>
+          <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
             <div
               style={{
                 flex: 1.15,
                 backgroundColor: COLORS.lyraBlue,
                 color: COLORS.white,
                 textAlign: "center",
-                padding: "12px 14px",
+                padding: "11px 14px",
                 borderRadius: 14,
-                fontSize: 15,
+                fontSize: 14.5,
                 fontWeight: 700,
               }}
             >
@@ -398,9 +576,9 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                 backgroundColor: COLORS.lyraBlueSoft,
                 color: COLORS.lyraBlue,
                 textAlign: "center",
-                padding: "12px 14px",
+                padding: "11px 14px",
                 borderRadius: 14,
-                fontSize: 15,
+                fontSize: 14.5,
                 fontWeight: 700,
               }}
             >
@@ -425,10 +603,10 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
           transform: `translate3d(0, ${exit.translateY}px, 0)`,
         }}
       >
-        {/* Left column (39%): Continuous smooth editorial accordion (ZERO layout jump) */}
+        {/* Left column (40%): 5-item continuous editorial accordion */}
         <div
           style={{
-            width: "39%",
+            width: "40%",
             display: "flex",
             flexDirection: "column",
           }}
@@ -440,24 +618,24 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
               letterSpacing: "0.14em",
               color: COLORS.lyraBlue,
               textTransform: "uppercase",
-              marginBottom: 14,
+              marginBottom: 12,
             }}
           >
             NĂNG LỰC CỐT LÕI
           </div>
           <h1
             style={{
-              margin: "0 0 36px 0",
-              fontSize: 40,
+              margin: "0 0 28px 0",
+              fontSize: 38,
               fontWeight: 800,
               color: COLORS.ink,
               letterSpacing: "-0.025em",
               lineHeight: 1.18,
             }}
           >
-            Giải quyết trọn vẹn
+            Đồng hành trọn vẹn
             <br />
-            4 việc sát sườn
+            từ việc học đến thủ tục
           </h1>
 
           <div>
@@ -465,7 +643,11 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
               const w = accW[idx];
               const isPast = p > cap.end;
               const inactiveColor = isPast ? COLORS.inkMuted : COLORS.inkFaint;
-              const titleColor = interpolateColors(w, [0, 1], [inactiveColor, COLORS.ink]);
+              const titleColor = interpolateColors(
+                w,
+                [0, 1],
+                [inactiveColor, COLORS.ink]
+              );
               const numColor = interpolateColors(
                 w,
                 [0, 1],
@@ -477,8 +659,8 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                   key={cap.num}
                   style={{
                     position: "relative",
-                    paddingTop: 18 + 6 * w,
-                    paddingBottom: 18 + 6 * w,
+                    paddingTop: 13 + 5 * w,
+                    paddingBottom: 13 + 5 * w,
                     borderTop: `1px solid ${COLORS.rule}`,
                     borderBottom:
                       idx === CAPABILITIES.length - 1
@@ -486,7 +668,6 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                         : "none",
                   }}
                 >
-                  {/* Smooth GPU top active rule */}
                   <div
                     style={{
                       position: "absolute",
@@ -500,16 +681,16 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                     }}
                   />
 
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 20 }}>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
                     <span
                       style={{
-                        fontSize: 18,
+                        fontSize: 17,
                         fontWeight: 800,
                         color: numColor,
                         fontVariantNumeric: "tabular-nums",
-                        width: 30,
+                        width: 28,
                         flexShrink: 0,
-                        transform: `scale(${0.86 + 0.14 * w})`,
+                        transform: `scale(${0.88 + 0.12 * w})`,
                         transformOrigin: "left center",
                       }}
                     >
@@ -518,31 +699,30 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                     <div style={{ flex: 1 }}>
                       <div
                         style={{
-                          fontSize: 25,
+                          fontSize: 22.5,
                           fontWeight: 700 + (w > 0.5 ? 100 : 0),
                           color: titleColor,
                           letterSpacing: "-0.015em",
-                          transform: `scale(${0.84 + 0.16 * w})`,
+                          transform: `scale(${0.88 + 0.12 * w})`,
                           transformOrigin: "left center",
                         }}
                       >
                         {cap.title}
                       </div>
-                      {/* Always-mounted smooth accordion description */}
                       <div
                         style={{
-                          maxHeight: w * 86,
+                          maxHeight: w * 74,
                           overflow: "hidden",
                           opacity: w,
-                          transform: `translate3d(0, ${(1 - w) * -8}px, 0)`,
+                          transform: `translate3d(0, ${(1 - w) * -6}px, 0)`,
                         }}
                       >
                         <div
                           style={{
-                            fontSize: 18,
+                            fontSize: 16.5,
                             color: COLORS.inkSecondary,
-                            lineHeight: 1.48,
-                            paddingTop: 8,
+                            lineHeight: 1.45,
+                            paddingTop: 6,
                             fontWeight: 500,
                           }}
                         >
@@ -557,7 +737,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
           </div>
         </div>
 
-        {/* Right column (61%): Large PhoneMockup with smooth cross-faded screens */}
+        {/* Right column (60%): Large PhoneMockup with 5 smooth cross-faded screens */}
         <div
           style={{
             flex: 1,
@@ -588,7 +768,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
             }
             overlay={phoneOverlay}
           >
-            {/* Shared white app header (cross-fades out smoothly during Screen 3) */}
+            {/* Shared white app header (fades out cleanly during Screen 4 lock screen) */}
             <div
               style={{
                 padding: "12px 24px 14px",
@@ -636,25 +816,128 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
               </div>
             </div>
 
-            {/* Layered Screen Container */}
             <div style={{ flex: 1, position: "relative", zIndex: 2 }}>
-              {/* SCREEN 1: Procedure Q&A */}
+              {/* SCREEN 01: Unified Schedule & Study Scope */}
               {screenW[0] > 0.005 && (
                 <AbsoluteFill
                   style={{
-                    padding: "26px 22px",
+                    padding: "22px 20px",
                     display: "flex",
                     flexDirection: "column",
-                    gap: 16,
+                    gap: 14,
                     ...getScreenTransform(p, 0, screenW[0]),
+                  }}
+                >
+                  <div
+                    style={{
+                      opacity: s0CalP * s0BgDim,
+                      transform: `translate3d(0, ${(1 - s0CalP) * 14}px, 0)`,
+                      backgroundColor: COLORS.white,
+                      border: `1px solid ${COLORS.rule}`,
+                      borderRadius: 20,
+                      padding: "18px 18px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: 14,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: 800,
+                          letterSpacing: "0.08em",
+                          color: COLORS.lyraBlue,
+                        }}
+                      >
+                        LỊCH HỌC TẬP CHUNG · THÁNG 01
+                      </span>
+                    </div>
+
+                    {/* Class item */}
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: 14,
+                        paddingBottom: 14,
+                        borderBottom: `1px solid ${COLORS.surfaceSubtle}`,
+                      }}
+                    >
+                      <div style={{ width: 56, flexShrink: 0 }}>
+                        <div style={{ fontSize: 17, fontWeight: 800, color: COLORS.ink }}>
+                          08/01
+                        </div>
+                        <div style={{ fontSize: 12.5, color: COLORS.inkMuted }}>07:30</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 15.5, fontWeight: 700, color: COLORS.ink }}>
+                          Lịch học · Kinh tế vĩ mô
+                        </div>
+                        <div style={{ fontSize: 13.5, color: COLORS.inkMuted, marginTop: 2 }}>
+                          Phòng A2-401 · Đã đính slide bài 6
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Exam item + scope */}
+                    <div style={{ display: "flex", gap: 14, paddingTop: 14 }}>
+                      <div style={{ width: 56, flexShrink: 0 }}>
+                        <div
+                          style={{
+                            fontSize: 17,
+                            fontWeight: 800,
+                            color: COLORS.terracotta,
+                          }}
+                        >
+                          12/01
+                        </div>
+                        <div style={{ fontSize: 12.5, color: COLORS.inkMuted }}>07:30</div>
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 15.5, fontWeight: 700, color: COLORS.ink }}>
+                          Thi giữa kỳ · Kinh tế vi mô
+                        </div>
+                        <div
+                          style={{
+                            marginTop: 8,
+                            display: "inline-block",
+                            padding: "5px 10px",
+                            borderRadius: 6,
+                            backgroundColor: COLORS.lyraBlueSoft,
+                            color: COLORS.lyraBlue,
+                            fontSize: 13,
+                            fontWeight: 700,
+                          }}
+                        >
+                          Giới hạn ôn: Chương 2–5 (bỏ 4.3)
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </AbsoluteFill>
+              )}
+
+              {/* SCREEN 02: Procedure Q&A */}
+              {screenW[1] > 0.005 && (
+                <AbsoluteFill
+                  style={{
+                    padding: "22px 20px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 14,
+                    ...getScreenTransform(p, 1, screenW[1]),
                   }}
                 >
                   <div
                     style={{
                       display: "flex",
                       flexDirection: "column",
-                      gap: 16,
-                      opacity: s0BgDim,
+                      gap: 14,
+                      opacity: s1BgDim,
                     }}
                   >
                     <div
@@ -662,13 +945,13 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                         alignSelf: "flex-end",
                         backgroundColor: COLORS.lyraBlue,
                         color: COLORS.white,
-                        padding: "13px 18px",
+                        padding: "12px 17px",
                         borderRadius: "20px 20px 6px 20px",
-                        fontSize: 17,
+                        fontSize: 16.5,
                         fontWeight: 600,
-                        opacity: Math.min(1, s0Q1),
-                        transform: `translate3d(0, ${(1 - s0Q1) * 14}px, 0) scale(${interpolate(
-                          s0Q1,
+                        opacity: Math.min(1, s1Q1),
+                        transform: `translate3d(0, ${(1 - s1Q1) * 14}px, 0) scale(${interpolate(
+                          s1Q1,
                           [0, 1],
                           [0.88, 1]
                         )})`,
@@ -683,24 +966,23 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                         alignSelf: "flex-start",
                         backgroundColor: COLORS.white,
                         border: `1px solid ${COLORS.rule}`,
-                        padding: "16px 18px",
+                        padding: "14px 17px",
                         borderRadius: "20px 20px 20px 6px",
                         maxWidth: "88%",
-                        opacity: s0A1,
-                        transform: `translate3d(0, ${(1 - s0A1) * 12}px, 0)`,
-                        transformOrigin: "bottom left",
+                        opacity: s1A1,
+                        transform: `translate3d(0, ${(1 - s1A1) * 12}px, 0)`,
                       }}
                     >
-                      <div style={{ fontSize: 18, fontWeight: 700, color: COLORS.ink }}>
+                      <div style={{ fontSize: 17, fontWeight: 700, color: COLORS.ink }}>
                         Chưa qua.{" "}
                         <span style={{ fontWeight: 500 }}>Khoá 66 cần từ 4,5.</span>
                       </div>
                       <div
                         style={{
-                          fontSize: 13.5,
+                          fontSize: 13,
                           fontWeight: 600,
                           color: COLORS.inkMuted,
-                          marginTop: 8,
+                          marginTop: 6,
                         }}
                       >
                         Theo Quyết định 712
@@ -712,86 +994,144 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                         alignSelf: "flex-end",
                         backgroundColor: COLORS.lyraBlue,
                         color: COLORS.white,
-                        padding: "13px 18px",
+                        padding: "12px 17px",
                         borderRadius: "20px 20px 6px 20px",
-                        fontSize: 17,
+                        fontSize: 16.5,
                         fontWeight: 600,
-                        opacity: Math.min(1, s0Q2),
-                        transform: `translate3d(0, ${(1 - s0Q2) * 14}px, 0) scale(${interpolate(
-                          s0Q2,
+                        opacity: Math.min(1, s1Q2),
+                        transform: `translate3d(0, ${(1 - s1Q2) * 14}px, 0) scale(${interpolate(
+                          s1Q2,
                           [0, 1],
                           [0.88, 1]
                         )})`,
                         transformOrigin: "bottom right",
                       }}
                     >
-                      Xin xác nhận vay vốn ở đâu?
+                      Xin xác nhận vay vốn thế nào?
                     </div>
                   </div>
                 </AbsoluteFill>
               )}
 
-              {/* SCREEN 2: GPA target calculator */}
-              {screenW[1] > 0.005 && (
+              {/* SCREEN 03: Unified Dashboard (GPA · Điểm Đoàn · Chuẩn đầu ra) */}
+              {screenW[2] > 0.005 && (
                 <AbsoluteFill
                   style={{
-                    padding: "24px 22px",
+                    padding: "20px 20px",
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "space-between",
-                    ...getScreenTransform(p, 1, screenW[1]),
+                    ...getScreenTransform(p, 2, screenW[2]),
                   }}
                 >
+                  {/* 3-tile overview strip */}
                   <div
                     style={{
-                      alignSelf: "flex-end",
-                      backgroundColor: COLORS.lyraBlue,
-                      color: COLORS.white,
-                      padding: "13px 18px",
-                      borderRadius: "20px 20px 6px 20px",
-                      fontSize: 17,
-                      fontWeight: 600,
-                      opacity: Math.min(1, s1Q1),
-                      transform: `translate3d(0, ${(1 - s1Q1) * 14}px, 0) scale(${interpolate(
-                        s1Q1,
-                        [0, 1],
-                        [0.9, 1]
-                      )})`,
-                      transformOrigin: "bottom right",
+                      opacity: s2DashP,
+                      transform: `translate3d(0, ${(1 - s2DashP) * 12}px, 0)`,
                     }}
                   >
-                    Còn kịp bằng Giỏi không?
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        letterSpacing: "0.08em",
+                        color: COLORS.inkMuted,
+                        marginBottom: 10,
+                      }}
+                    >
+                      TỔNG QUAN HỒ SƠ TRÊN MỘT MÀN HÌNH
+                    </div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr 1.15fr",
+                        gap: 10,
+                      }}
+                    >
+                      <div
+                        style={{
+                          backgroundColor: COLORS.white,
+                          border: `1px solid ${COLORS.rule}`,
+                          borderRadius: 14,
+                          padding: "12px 12px",
+                        }}
+                      >
+                        <div style={{ fontSize: 11.5, color: COLORS.inkMuted, fontWeight: 700 }}>
+                          GPA
+                        </div>
+                        <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.ink, marginTop: 2 }}>
+                          3,05
+                        </div>
+                        <div style={{ fontSize: 11, color: COLORS.inkMuted }}>60/130 tín</div>
+                      </div>
+                      <div
+                        style={{
+                          backgroundColor: COLORS.white,
+                          border: `1px solid ${COLORS.rule}`,
+                          borderRadius: 14,
+                          padding: "12px 12px",
+                        }}
+                      >
+                        <div style={{ fontSize: 11.5, color: COLORS.inkMuted, fontWeight: 700 }}>
+                          Điểm Đoàn
+                        </div>
+                        <div style={{ fontSize: 22, fontWeight: 800, color: COLORS.forest, marginTop: 2 }}>
+                          82
+                        </div>
+                        <div style={{ fontSize: 11, color: COLORS.inkMuted }}>Đạt · ĐRL 86</div>
+                      </div>
+                      <div
+                        style={{
+                          backgroundColor: COLORS.terracottaSoft,
+                          border: `1px solid ${COLORS.terracotta}`,
+                          borderRadius: 14,
+                          padding: "12px 12px",
+                        }}
+                      >
+                        <div style={{ fontSize: 11.5, color: COLORS.terracotta, fontWeight: 700 }}>
+                          Chuẩn đầu ra
+                        </div>
+                        <div style={{ fontSize: 18, fontWeight: 800, color: "#9A3412", marginTop: 4 }}>
+                          IELTS 6.0
+                        </div>
+                        <div style={{ fontSize: 11, color: COLORS.terracotta, fontWeight: 700 }}>
+                          Chưa nộp
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
+                  {/* Per-subject target breakdown beneath pop-out card */}
                   <div
                     style={{
                       backgroundColor: COLORS.white,
                       border: `1px solid ${COLORS.rule}`,
                       borderRadius: 18,
-                      padding: "20px 20px",
-                      marginBottom: 14,
-                      opacity: s1SubjectP,
-                      transform: `translate3d(0, ${(1 - s1SubjectP) * 16}px, 0)`,
+                      padding: "18px 20px",
+                      marginBottom: 12,
+                      opacity: s2SubjectP,
+                      transform: `translate3d(0, ${(1 - s2SubjectP) * 16}px, 0)`,
                     }}
                   >
                     <div
                       style={{
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: 700,
                         letterSpacing: "0.08em",
                         color: COLORS.inkMuted,
                         textTransform: "uppercase",
-                        marginBottom: 6,
+                        marginBottom: 4,
                       }}
                     >
                       TÍNH XUỐNG TỪNG MÔN · KINH TẾ VI MÔ
                     </div>
-                    <div style={{ fontSize: 16, color: COLORS.inkSecondary }}>
+                    <div style={{ fontSize: 15, color: COLORS.inkSecondary }}>
                       Chuyên cần 9,0 · Quá trình 7,5
                     </div>
                     <div
                       style={{
-                        marginTop: 14,
+                        marginTop: 12,
                         paddingTop: 12,
                         borderTop: `1px solid ${COLORS.rule}`,
                         display: "flex",
@@ -800,18 +1140,18 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.ink }}>
+                        <div style={{ fontSize: 15.5, fontWeight: 700, color: COLORS.ink }}>
                           Cần thi cuối kỳ để đạt B+
                         </div>
                         <div
-                          style={{ fontSize: 13.5, color: COLORS.inkMuted, marginTop: 2 }}
+                          style={{ fontSize: 13, color: COLORS.inkMuted, marginTop: 2 }}
                         >
                           Thi 8,0 chỉ đạt 7,9 (điểm B)
                         </div>
                       </div>
                       <OdometerNumber
                         value="8,5"
-                        startFrame={s1Start + Math.round(fps * 2.1)}
+                        startFrame={s2Start + Math.round(fps * 2.5)}
                         durationSec={1.0}
                         staggerSec={0.12}
                         style={{
@@ -825,8 +1165,8 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                 </AbsoluteFill>
               )}
 
-              {/* SCREEN 3: Lock screen matching Proposal Cover & Page 2 */}
-              {screenW[2] > 0.005 && (
+              {/* SCREEN 04: Lock screen early warnings (IELTS + SHCD + tín chỉ) */}
+              {screenW[3] > 0.005 && (
                 <AbsoluteFill
                   style={{
                     padding: "0 20px 18px",
@@ -835,14 +1175,14 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                     flexDirection: "column",
                     justifyContent: "space-between",
                     color: COLORS.white,
-                    ...getScreenTransform(p, 2, screenW[2]),
+                    ...getScreenTransform(p, 3, screenW[3]),
                   }}
                 >
                   <div
                     style={{
                       textAlign: "center",
                       marginTop: 4,
-                      transform: `scale(${s2ClockScale})`,
+                      transform: `scale(${s3ClockScale})`,
                       transformOrigin: "center top",
                     }}
                   >
@@ -851,7 +1191,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                     </div>
                     <div
                       style={{
-                        fontSize: 74,
+                        fontSize: 72,
                         fontWeight: 700,
                         letterSpacing: "-0.03em",
                         lineHeight: 1.04,
@@ -864,38 +1204,38 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                   <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                     <div
                       style={{
-                        backgroundColor: "rgba(255,255,255,0.92)",
+                        backgroundColor: "rgba(255,255,255,0.94)",
                         color: COLORS.ink,
                         borderRadius: 20,
                         padding: "16px 18px",
-                        opacity: s2Secondary,
-                        transform: `translate3d(0, ${(1 - s2Secondary) * 16}px, 0)`,
+                        opacity: s3Secondary,
+                        transform: `translate3d(0, ${(1 - s3Secondary) * 16}px, 0)`,
                       }}
                     >
                       <div
                         style={{
                           display: "flex",
                           justifyContent: "space-between",
-                          fontSize: 12.5,
+                          fontSize: 12,
                           fontWeight: 700,
-                          color: COLORS.inkMuted,
+                          color: COLORS.terracotta,
                           marginBottom: 4,
                         }}
                       >
-                        <span>Lyra</span>
-                        <span>5 phút trước</span>
+                        <span>NHẮC SỚM · SHCD & TÍN CHỈ</span>
+                        <span style={{ color: COLORS.inkMuted }}>5 phút trước</span>
                       </div>
-                      <div style={{ fontSize: 17.5, fontWeight: 800 }}>
-                        Quy chế mới dài 177 trang
+                      <div style={{ fontSize: 16.5, fontWeight: 800 }}>
+                        Thiếu 1 buổi SHCD cuối khoá
                       </div>
                       <div
                         style={{
-                          fontSize: 14.5,
+                          fontSize: 14,
                           color: COLORS.inkSecondary,
                           marginTop: 3,
                         }}
                       >
-                        Khoá 66 vẫn theo bản cũ, khỏi đọc nhé.
+                        Hạn đăng ký học bù 18/01 · Còn thiếu 4 tín tự chọn.
                       </div>
                     </div>
 
@@ -908,8 +1248,8 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                         display: "flex",
                         alignItems: "center",
                         gap: 12,
-                        opacity: s2Summary,
-                        transform: `translate3d(0, ${(1 - s2Summary) * 12}px, 0)`,
+                        opacity: s3Summary,
+                        transform: `translate3d(0, ${(1 - s3Summary) * 12}px, 0)`,
                       }}
                     >
                       <div style={{ display: "flex", gap: 5 }}>
@@ -940,27 +1280,27 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                       </div>
                       <span
                         style={{
-                          fontSize: 15,
+                          fontSize: 14.5,
                           fontWeight: 600,
                           color: COLORS.white,
                         }}
                       >
-                        Đã đọc hộ 23 thông báo
+                        Đã lọc bớt 23 thông báo nhiễu
                       </span>
                     </div>
                   </div>
                 </AbsoluteFill>
               )}
 
-              {/* SCREEN 4: Sliding opt-in toggles & smooth consent card morph */}
-              {screenW[3] > 0.005 && (
+              {/* SCREEN 05: Sliding opt-in toggles & smooth consent card morph */}
+              {screenW[4] > 0.005 && (
                 <AbsoluteFill
                   style={{
                     padding: "22px",
                     display: "flex",
                     flexDirection: "column",
                     gap: 18,
-                    ...getScreenTransform(p, 3, screenW[3]),
+                    ...getScreenTransform(p, 4, screenW[4]),
                   }}
                 >
                   <div
@@ -983,7 +1323,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                     </div>
                     {PRIVACY_SOURCES.map((item, idx) => {
                       const toggleStart =
-                        s3Start + Math.round(fps * (0.35 + idx * 0.34));
+                        s4Start + Math.round(fps * (0.28 + idx * 0.3));
                       const toggleProgress = item.shouldEnable
                         ? Math.min(
                             1,
@@ -1064,11 +1404,10 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                       padding: "20px",
                       border: `1.5px solid ${cardBorder}`,
                       position: "relative",
-                      minHeight: 178,
+                      minHeight: 182,
                       overflow: "hidden",
                     }}
                   >
-                    {/* Question state */}
                     <div
                       style={{
                         opacity: 1 - confirmMorph,
@@ -1089,14 +1428,14 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                       </div>
                       <div
                         style={{
-                          fontSize: 17,
+                          fontSize: 16.5,
                           fontWeight: 600,
                           color: COLORS.ink,
                           lineHeight: 1.45,
                         }}
                       >
-                        Lớp Vi mô trên Teams báo thi dời từ 15/1 sang 12/1. Lịch của
-                        bạn vẫn ghi 15/1. Sửa lịch giúp bạn nhé?
+                        Lớp Vi mô báo thi dời từ 15/1 sang 12/1. Cập nhật vào lịch
+                        chung giúp bạn nhé?
                       </div>
                       <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
                         <div
@@ -1131,7 +1470,6 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                       </div>
                     </div>
 
-                    {/* Confirmed state */}
                     <div
                       style={{
                         position: "absolute",
@@ -1153,7 +1491,7 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                           marginBottom: 8,
                         }}
                       >
-                        GOOGLE CALENDAR · ĐÃ CẬP NHẬT
+                        LỊCH CHUNG · ĐÃ CẬP NHẬT
                       </div>
                       <div
                         style={{
@@ -1176,13 +1514,13 @@ export const Scene06_FourCapabilities: React.FC<SceneProps> = ({
                       </div>
                       <div
                         style={{
-                          fontSize: 15,
+                          fontSize: 14.5,
                           color: COLORS.forest,
                           fontWeight: 600,
                           marginTop: 8,
                         }}
                       >
-                        07:30 · Phòng A2-304 · Nguồn: Teams lớp
+                        Đã ghim giới hạn ôn Chương 2–5 (bỏ 4.3)
                       </div>
                     </div>
                   </div>

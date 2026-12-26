@@ -19,7 +19,7 @@ interface SceneProps {
 export const Scene01_MacroStats: React.FC<SceneProps> = ({ showSubtitles = true }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const splitStart = Math.round(durationInFrames * 0.42);
+  const splitStart = Math.round(durationInFrames * 0.49);
   const exit = sceneExitStyle(frame, durationInFrames, fps);
 
   const leftEnter = spring({
@@ -380,19 +380,6 @@ export const Scene01_MacroStats: React.FC<SceneProps> = ({ showSubtitles = true 
           </div>
         </div>
 
-        {/* Bottom footnote */}
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            bottom: 18,
-            fontSize: 14,
-            fontWeight: 500,
-            color: COLORS.inkMuted,
-          }}
-        >
-          Nguồn: Số liệu giáo dục đại học năm học 2025–2026 (Giáo dục Việt Nam)
-        </div>
       </div>
     </SceneShell>
   );

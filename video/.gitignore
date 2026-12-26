@@ -1,5 +1,6 @@
 node_modules/
 out/*.mp4
+out/*.webm
 out/scenes/
+out/act1/
 .remotion/
-
